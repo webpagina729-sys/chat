@@ -489,6 +489,21 @@
     appendMessage('bot', 'Este chat es exclusivo para revendedores de Revende Ways. Entrá desde el botón "Consultar a Servi" dentro de tu panel para poder usarlo.');
   }
 
+  // 🔒 FIX: antes un error de red/servidor (catch, res no-ok, o JSON
+  // inválido) se trataba igual que "código no válido" y bloqueaba el
+  // chat de un revendedor real con un mensaje engañoso ("exclusivo para
+  // revendedores registrados"). Ahora un error de verificación muestra
+  // un mensaje distinto e invita a reintentar, sin afirmar que el
+  // código no es válido.
+  function _bloquearChatPorError() {
+    const input   = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendBtn');
+    input.disabled   = true;
+    sendBtn.disabled  = true;
+    input.placeholder = 'No se pudo verificar tu acceso';
+    appendMessage('bot', 'No pudimos verificar tu acceso en este momento (error de conexión). Volvé a intentar en unos segundos recargando la página.');
+  }
+
   async function _validarAccesoServi() {
     if (!_codigoRevendedorServi) { _bloquearChatSinAcceso(); return; }
     try {
@@ -497,7 +512,9 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ codigo: _codigoRevendedorServi }),
       });
-      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { _bloquearChatPorError(); return; }
+      const data = await res.json().catch(() => null);
+      if (data === null) { _bloquearChatPorError(); return; }
       if (data && data.valido) {
         _accesoServiValidado = true;
         appendMessage('bot', 'Hola, soy **Servi**, asistente de RevendeWays.\nDecime, ¿en qué puedo ayudarte?');
@@ -505,7 +522,7 @@
         _bloquearChatSinAcceso();
       }
     } catch (e) {
-      _bloquearChatSinAcceso();
+      _bloquearChatPorError();
     }
   }
 
