@@ -20,6 +20,10 @@
       --blue-darker:   #1e40af;
       --blue-light:    #dbeafe;
       --blue-soft:     #eff6ff;
+      /* 🔒 FIX: --blue-accent se usaba en los "chips" de sugerencia rápida
+         pero nunca estaba definida — quedaban sin color. Se usa el mismo
+         azul principal del resto del chat. */
+      --blue-accent:   var(--blue-primary);
 
       --neutral-50:    #f8fafc;
       --neutral-100:   #f1f5f9;
